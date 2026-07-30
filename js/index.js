@@ -221,8 +221,11 @@ function mostrarCirculosYHero() {
         circlesContainer.classList.add('show');
         circlesShowing = true;
 
-        // Mostrar menú lateral solo después de entrar
-        document.querySelector('.social-menu')?.classList.remove('hidden');
+        // Mostrar menú lateral con transición
+        const menuLateral = document.querySelector('.social-menu');
+        if (menuLateral) {
+            menuLateral.classList.remove('hidden');
+        }
         
         // if (!isMobile()) {
         //     setTimeout(() => {

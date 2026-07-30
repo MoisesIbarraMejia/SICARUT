@@ -1701,6 +1701,7 @@ function mostrarUTSeleccionada(utFeature) {
     // Cambiar nivel actual
     nivelActual = "ut-seleccionada";
     toggleBotonRegresar(true);
+    toggleBotonUbicacion(false);
 
     // ACTUALIZAR DIV A MENSAJE DE UNIDAD TERRITORIAL
     document.getElementById('informacion-poligonos').innerText = "Selecciona tu Unidad Territorial";
@@ -1761,6 +1762,7 @@ function mostrarUTsDuplicadas(seccion, utsArray) {
 
     nivelActual = "uts-duplicadas";
     toggleBotonRegresar(true);
+    toggleBotonUbicacion(false);
 
     // ACTUALIZAR DIV A MENSAJE DE UNIDAD TERRITORIAL (NO MOSTRAR CONTEO)
     document.getElementById('informacion-poligonos').innerText = "Selecciona tu Unidad Territorial";
@@ -2714,6 +2716,13 @@ function crearControlesSuperiores(mapa) {
     const contenedorInformacionCompleto = document.createElement("div");
     contenedorInformacionCompleto.style.cssText = `
         display: flex;
+        flex-direction: column;
+        gap: 20px;
+    `;
+
+    const filaSuperior = document.createElement("div");
+    filaSuperior.style.cssText = `
+        display: flex;
         align-items: center;
         gap: 10px;
     `;
@@ -2837,7 +2846,8 @@ function crearControlesSuperiores(mapa) {
         alignItems: "center",
         justifyContent: "center",
         outline: "none",
-        flexShrink: "0"
+        flexShrink: "0",
+        border: "2px solid #9b59b6"
     });
 
     botonUbicacion.onmouseenter = () => {
@@ -2855,17 +2865,48 @@ function crearControlesSuperiores(mapa) {
         botonUbicacion.style.backgroundColor = "#f8f9fa";
     };
 
-    // Envolver el botón en un contenedor relativo para anclar la burbuja de ayuda
-    const wrapperBotonUbicacion = document.createElement("div");
-    wrapperBotonUbicacion.id = "wrapper-boton-ubicacion";
-    wrapperBotonUbicacion.style.position = "relative";
-    wrapperBotonUbicacion.style.display = "flex";
-    wrapperBotonUbicacion.appendChild(botonUbicacion);
+    // Etiqueta "Mi ubicación" a la izquierda del botón
+    const etiquetaUbicacion = document.createElement("span");
+    etiquetaUbicacion.innerText = "Mi ubicación";
+    Object.assign(etiquetaUbicacion.style, {
+        backgroundColor: "rgba(153, 102, 204, 0.9)",
+        color: "#ffffff",
+        padding: "6px 10px",
+        borderRadius: "10px",
+        fontSize: "15px",
+        fontWeight: "bold",
+        fontFamily: "'Poppins', sans-serif",
+        boxShadow: "0 4px 10px rgba(0, 0, 0, 0.2)",
+        whiteSpace: "nowrap"
+    });
 
-    // INICIALMENTE: Ensamblar información + botón de info
-    contenedorInformacionCompleto.appendChild(divInformacion);
-    contenedorInformacionCompleto.appendChild(botonInfo);
-    // Se muestra solo en el nivel "demarcaciones"
+    // Wrapper interno solo para el botón (aquí se ancla la burbuja)
+    const wrapperBoton = document.createElement("div");
+    wrapperBoton.id = "wrapper-boton-ubicacion";
+    wrapperBoton.style.position = "relative";
+    wrapperBoton.style.display = "flex";
+    wrapperBoton.appendChild(botonUbicacion);
+
+    // Wrapper externo: etiqueta + botón
+    const wrapperBotonUbicacion = document.createElement("div");
+    wrapperBotonUbicacion.id = "grupo-boton-ubicacion";
+    wrapperBotonUbicacion.style.display = "flex";
+    wrapperBotonUbicacion.style.alignItems = "center";
+    wrapperBotonUbicacion.style.gap = "8px";
+    wrapperBotonUbicacion.appendChild(etiquetaUbicacion);
+    wrapperBotonUbicacion.appendChild(wrapperBoton);
+
+    // Primera fila
+    filaSuperior.appendChild(divInformacion);
+    filaSuperior.appendChild(botonInfo);
+
+    // Agregar la fila superior
+    contenedorInformacionCompleto.appendChild(filaSuperior);
+
+    // Centrar el botón de ubicación
+    wrapperBotonUbicacion.style.alignSelf = "flex-satrt"; 
+
+    // Segunda fila
     contenedorInformacionCompleto.appendChild(wrapperBotonUbicacion);
 
     // 2. Crear contenedor del buscador + botón regresar + botón info (cuando regresar esté visible)
@@ -3202,7 +3243,72 @@ function mostrarBurbujaUbicacion() {
     // Auto-ocultar después de 40 segundos
     window._timeoutBurbujaUbicacion = setTimeout(() => {
         ocultarBurbujaUbicacion();
-    }, 40000);
+    }, 25000);
+}
+
+function mostrarModalFueraCobertura() {
+    // Evitar duplicados
+    if (document.getElementById("modal-fuera-cobertura")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "modal-fuera-cobertura";
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 3000;
+    `;
+
+    overlay.innerHTML = `
+        <div style="
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 28px 30px;
+            max-width: 380px;
+            width: 90%;
+            text-align: center;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        ">
+            <h3 style="margin: 0 0 12px; color: #333; font-size: 18px; font-weight: 700;">
+                Ubicación fuera de cobertura
+            </h3>
+            <p style="margin: 0 0 20px; color: #555; font-size: 14px; line-height: 1.5;">
+                Tu ubicación no pertenece a los límites del actual Marco Geográfico de Participación Ciudadana.
+            </p>
+            <div style="display: flex; justify-content: center; align-items: center; gap: 20px; flex-wrap: wrap;">
+                <a href="https://scmgpc.iecm.mx/#" target="_blank" style="
+                    color: #9129A2;
+                    font-weight: 600;
+                    font-size: 14px;
+                    text-decoration: none;
+                ">Consultar más información</a>
+                <button id="btn-cerrar-fuera-cobertura" style="
+                    background: #9129A2;
+                    color: white;
+                    border: none;
+                    padding: 10px 22px;
+                    border-radius: 30px;
+                    font-weight: 600;
+                    font-size: 14px;
+                    cursor: pointer;
+                ">Entendido</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    document.getElementById("btn-cerrar-fuera-cobertura").onclick = () => {
+        overlay.remove();
+    };
+    overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) overlay.remove();
+    });
 }
 
 function ocultarBurbujaUbicacion() {
@@ -3219,9 +3325,9 @@ function ocultarBurbujaUbicacion() {
     }, 400);
 }
 function toggleBotonUbicacion(mostrar) {
-    const btn = document.getElementById("boton-ubicacion");
-    if (btn) {
-        btn.style.display = mostrar ? "flex" : "none";
+    const grupo = document.getElementById("grupo-boton-ubicacion");
+    if (grupo) {
+        grupo.style.display = mostrar ? "flex" : "none";
     }
     if (!mostrar) {
         ocultarBurbujaUbicacion();
@@ -3310,7 +3416,11 @@ async function buscarPorUbicacion(boton) {
 
             } catch (error) {
                 console.error("Error al consultar demarcación por ubicación:", error);
-                alert("Ocurrió un error al buscar tu ubicación. Intenta nuevamente.");
+                if (error.message && error.message.includes("No se encontró polígono")) {
+                    mostrarModalFueraCobertura();
+                } else {
+                    alert("Ocurrió un error al buscar tu ubicación. Intenta nuevamente.");
+                }
             } finally {
                 boton.style.pointerEvents = "auto";
                 boton.style.opacity = "1";
