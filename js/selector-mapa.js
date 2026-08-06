@@ -911,7 +911,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                         
                         <!-- Header con título principal -->
                         <div style="
-                            background: linear-gradient(135deg, rgba(153, 102, 204, 0.95), #9129A2);
+                            background: linear-gradient(2deg, rgba(153, 102, 204, 0.95), #9129A2);
                             color: white;
                             padding: ${isMobile ? '16px 12px' : '14px 20px'};
                             text-align: center;
@@ -973,10 +973,11 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                 margin-bottom: ${isMobile ? '12px' : '14px'};
                             ">
                                 <div style="
-                                    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                                    background: linear-gradient(135deg, #e9ecef, #e9ecef);
                                     padding: ${isMobile ? '12px' : '10px'};
                                     border-radius: 8px;
-                                    border-bottom: 3px solid rgba(153, 102, 204, 0.9);
+                                    /* border-bottom: 3px solid rgba(153, 102, 204, 0.9); */
+                                    box-shadow: 0 4px 2px -2px #6B1985;
                                     text-align: center;
                                 ">
                                     <div style="
@@ -991,10 +992,11 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                 </div>
 
                                 <div style="
-                                    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                                    background: linear-gradient(135deg, #e9ecef, #e9ecef);
                                     padding: ${isMobile ? '12px' : '10px'};
                                     border-radius: 8px;
-                                    border-bottom: 3px solid #9129A2;
+                                    /* border-bottom: 3px solid #9129A2; */
+                                    box-shadow: 0 4px 2px -2px #6B1985;
                                     text-align: center;
                                 ">
                                     <div style="
@@ -1009,10 +1011,11 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                 </div>
 
                                 <div style="
-                                    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                                    background: linear-gradient(135deg, #e9ecef, #e9ecef);
                                     padding: ${isMobile ? '12px' : '10px'};
                                     border-radius: 8px;
-                                    border-bottom: 3px solid #6B1985;
+                                    /* border-bottom: 3px solid #6B1985; */
+                                    box-shadow: 0 4px 2px -2px #6B1985;
                                     text-align: center;
                                 ">
                                     <div style="
@@ -1063,7 +1066,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                                 background: white; 
                                                 padding: ${isMobile ? '12px' : '10px'}; 
                                                 border-radius: 6px; 
-                                                border-left: 3px solid rgba(153, 102, 204, 0.9);
+                                                /* border-left: 3px solid rgba(153, 102, 204, 0.9); */
                                             ">
                                                 <div style="font-size: ${isMobile ? '9px' : '8px'}; color: #666; margin-bottom: 4px; font-weight: 600; text-align: center;">
                                                     Secciones Completas
@@ -1084,7 +1087,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                                 background: white; 
                                                 padding: ${isMobile ? '12px' : '10px'}; 
                                                 border-radius: 6px; 
-                                                border-left: 3px solid #9129A2;
+                                                /* border-left: 3px solid #9129A2; */
                                             ">
                                                 <div style="font-size: ${isMobile ? '9px' : '8px'}; color: #666; margin-bottom: 4px; font-weight: 600; text-align: center;">
                                                     Secciones Parciales
@@ -1103,7 +1106,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                         </div>
 
                                         <!-- Lista Nominal -->
-                                        <div style="background: white; padding: ${isMobile ? '12px' : '10px'}; border-radius: 6px; text-align: center; border-left: 3px solid #6B1985;">
+                                        <div style="background: white; padding: ${isMobile ? '12px' : '10px'}; border-radius: 6px; text-align: center; /* border-left: 3px solid #6B1985; */">
                                             <div style="font-size: ${isMobile ? '9px' : '8px'}; color: #666; margin-bottom: 4px; font-weight: 600;">Lista Nominal (Corte al 30 de Abril de 2026)</div>
                                             <div style="font-size: ${isMobile ? '20px' : '18px'}; color: #6B1985; font-weight: 700;">${listanom ? Number(listanom).toLocaleString() : 'Sin registro'}</div>
                                         </div>
@@ -1222,7 +1225,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                                 background: white;
                                                 padding: ${isMobile ? '14px' : '12px'};
                                                 border-radius: 8px;
-                                                border-left: 3px solid rgba(153, 102, 204, 0.9);
+                                                /* border-left: 3px solid rgba(153, 102, 204, 0.9); */
                                                 box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
                                                 width: 100%;
                                             ">
@@ -1377,7 +1380,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                                     background: white;
                                                     padding: ${isMobile ? '10px' : '10px'};
                                                     border-radius: 6px;
-                                                    border-left: 3px solid #6B1985;
+                                                    /* border-left: 3px solid #6B1985; */
                                                     display: flex;
                                                     flex-direction: column;
                                                     justify-content: center;
@@ -1394,7 +1397,7 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                                                     background: white;
                                                     padding: ${isMobile ? '10px' : '10px'};
                                                     border-radius: 6px;
-                                                    border-left: 3px solid #9129A2;
+                                                    /* border-left: 3px solid #9129A2; */
                                                     display: flex;
                                                     flex-direction: column;
                                                     justify-content: center;
@@ -2134,7 +2137,7 @@ function configurarEventosSimples() {
                     
                     <!-- Header con título principal -->
                     <div style="
-                        background: linear-gradient(135deg, rgba(153, 102, 204, 0.95), #9129A2);
+                        background: linear-gradient(2deg, rgba(153, 102, 204, 0.95), #9129A2);
                         color: white;
                         padding: ${isMobile ? '16px 12px' : '14px 20px'};
                         text-align: center;
@@ -2194,10 +2197,11 @@ function configurarEventosSimples() {
                             margin-bottom: ${isMobile ? '12px' : '14px'};
                         ">
                             <div style="
-                                background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                                background: linear-gradient(135deg, #e9ecef, #e9ecef);
                                 padding: ${isMobile ? '12px' : '10px'};
                                 border-radius: 8px;
-                                border-bottom: 3px solid rgba(153, 102, 204, 0.9);
+                                /* border-bottom: 3px solid rgba(153, 102, 204, 0.9); */
+                                box-shadow: 0 4px 2px -2px #6B1985;
                                 text-align: center;
                             ">
                                 <div style="
@@ -2212,10 +2216,11 @@ function configurarEventosSimples() {
                             </div>
 
                             <div style="
-                                background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                                background: linear-gradient(135deg, #e9ecef, #e9ecef);
                                 padding: ${isMobile ? '12px' : '10px'};
                                 border-radius: 8px;
-                                border-bottom: 3px solid #9129A2;
+                                /* border-bottom: 3px solid #9129A2; */
+                                box-shadow: 0 4px 2px -2px #6B1985;
                                 text-align: center;
                             ">
                                 <div style="
@@ -2230,10 +2235,11 @@ function configurarEventosSimples() {
                             </div>
 
                             <div style="
-                                background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                                background: linear-gradient(135deg, #e9ecef, #e9ecef);
                                 padding: ${isMobile ? '12px' : '10px'};
                                 border-radius: 8px;
-                                border-bottom: 3px solid #6B1985;
+                                /* border-bottom: 3px solid #6B1985; */
+                                box-shadow: 0 4px 2px -2px #6B1985;
                                 text-align: center;
                             ">
                                 <div style="
@@ -2284,7 +2290,7 @@ function configurarEventosSimples() {
                                             background: white; 
                                             padding: ${isMobile ? '12px' : '10px'}; 
                                             border-radius: 6px; 
-                                            border-left: 3px solid rgba(153, 102, 204, 0.9);
+                                            /* border-left: 3px solid rgba(153, 102, 204, 0.9); */
                                         ">
                                             <div style="font-size: ${isMobile ? '9px' : '8px'}; color: #666; margin-bottom: 4px; font-weight: 600; text-align: center;">
                                                 Secciones Completas
@@ -2305,7 +2311,7 @@ function configurarEventosSimples() {
                                             background: white; 
                                             padding: ${isMobile ? '12px' : '10px'}; 
                                             border-radius: 6px; 
-                                            border-left: 3px solid #9129A2;
+                                            /* border-left: 3px solid #9129A2; */
                                         ">
                                             <div style="font-size: ${isMobile ? '9px' : '8px'}; color: #666; margin-bottom: 4px; font-weight: 600; text-align: center;">
                                                 Secciones Parciales
@@ -2324,7 +2330,7 @@ function configurarEventosSimples() {
                                     </div>
 
                                     <!-- Lista Nominal -->
-                                    <div style="background: white; padding: ${isMobile ? '12px' : '10px'}; border-radius: 6px; text-align: center; border-left: 3px solid #6B1985;">
+                                    <div style="background: white; padding: ${isMobile ? '12px' : '10px'}; border-radius: 6px; text-align: center; /* border-left: 3px solid #6B1985; */">
                                         <div style="font-size: ${isMobile ? '9px' : '8px'}; color: #666; margin-bottom: 4px; font-weight: 600;">Lista Nominal (Corte al 30 de Abril de 2026)</div>
                                         <div style="font-size: ${isMobile ? '20px' : '18px'}; color: #6B1985; font-weight: 700;">${listanom ? Number(listanom).toLocaleString() : 'Sin registro'}</div>
                                     </div>
@@ -2443,7 +2449,7 @@ function configurarEventosSimples() {
                                             background: white;
                                             padding: ${isMobile ? '14px' : '12px'};
                                             border-radius: 8px;
-                                            border-left: 3px solid rgba(153, 102, 204, 0.9);
+                                            /* border-left: 3px solid rgba(153, 102, 204, 0.9); */
                                             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
                                             width: 100%;
                                         ">
@@ -2598,7 +2604,7 @@ function configurarEventosSimples() {
                                                 background: white;
                                                 padding: ${isMobile ? '10px' : '10px'};
                                                 border-radius: 6px;
-                                                border-left: 3px solid #6B1985;
+                                                /* border-left: 3px solid #6B1985; */
                                                 display: flex;
                                                 flex-direction: column;
                                                 justify-content: center;
@@ -2615,7 +2621,7 @@ function configurarEventosSimples() {
                                                 background: white;
                                                 padding: ${isMobile ? '10px' : '10px'};
                                                 border-radius: 6px;
-                                                border-left: 3px solid #9129A2;
+                                                /* border-left: 3px solid #9129A2; */
                                                 display: flex;
                                                 flex-direction: column;
                                                 justify-content: center;
@@ -2873,7 +2879,7 @@ function crearControlesSuperiores(mapa) {
         color: "#ffffff",
         padding: "6px 10px",
         borderRadius: "10px",
-        fontSize: "15px",
+        fontSize: "20px",
         fontWeight: "bold",
         fontFamily: "'Poppins', sans-serif",
         boxShadow: "0 4px 10px rgba(0, 0, 0, 0.2)",
