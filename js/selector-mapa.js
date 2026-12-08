@@ -666,6 +666,11 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
             "12-227", "12-228"
         ];            
 
+        const utsPOConParticipacion = [
+            "03-109", "05-172", "05-174", "07-175",
+            "07-217", "07-219", "07-227", "10-203"
+        ];
+
         
         // Evento click
         mapaindex.data.addListener('click', function (event) {
@@ -682,7 +687,9 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
             const nombreUt = event.feature.getProperty('nombre');
             const latitud = event.feature.getProperty('latitud');
             const longitud = event.feature.getProperty('longitud');
-            const tipoUt = event.feature.getProperty('tipo_ut') || 'UT';
+            const tipoUt = utsPOConParticipacion.includes(event.feature.getProperty('cve_ut'))
+                            ? 'UT'
+                            : (event.feature.getProperty('tipo_ut') || 'UT');
             const seccionesCom = event.feature.getProperty('secciones');
             const seccionesPar = event.feature.getProperty('secciones1');
             const listanom = event.feature.getProperty('ln_30_abr');
@@ -738,7 +745,16 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                 "10-024": "AXOTLA",
                 "10-200": "SANTA LUCIA",
                 "12-020": "CHIMALCOYOC",
-                "14-044": "SAN SIMON TICUMAC"
+                "14-044": "SAN SIMON TICUMAC",
+
+                "03-109": "PUEBLO SANTA URSULA COAPA",
+                "05-172": "SANTIAGO ATEPETLAC",
+                "05-174": "SANTIAGO ATZACOALCO (PBLO)",
+                "07-175": "SAN ANDRES TETEPILCO (PBLO)",
+                "07-217": "SANTA MARTHA ACATITLA_(PBLO)",
+                "07-219": "SANTIAGO ACAHUALTEPEC (PBLO)",
+                "07-227": "STA MA AZTAHUACAN (PBLO)",
+                "10-203": "SANTA MARIA NONOALCO"
             };
 
             
@@ -748,28 +764,39 @@ async function unidadesT(demarcacion, nombreDemarcacion = null) {
                 "05-164", "05-033", "05-034", "06-032", "06-016", "06-018",
                 "06-029", "06-030", "06-033", "06-034", "06-039", "06-035",
                 "07-087", "07-177", "07-190", "07-191", "09-012", "10-024",
-                "10-200", "12-020", "14-044"
+                "10-200", "12-020", "14-044",
+
+                "03-109", "05-172", "05-174", "07-175",
+                "07-217", "07-219", "07-227", "10-203"
             ];
 
             
-            const iconoPDF = `
-                <a href="javascript:void(0)"
-                onclick="window.open('./IECM-ACU-CG-110-2025.pdf', '_blank')"
-                style="display:flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer;">
-                    
-                    <svg width="18" height="18" viewBox="0 0 24 24" stroke="#b30000" fill="none" stroke-width="2">
-                        <path d="M6 2h9l5 5v13a2 2 0 
-                                0 1-2 2H6a2 2 0 0 1-2-2V4c0-1.1.9-2 
-                                2-2z"/>
-                        <path d="M14 2v6h6"/>
-                        <text x="7" y="17" font-size="7" fill="#b30000">PDF</text>
-                    </svg>
+            // 1. Verificar si la clave debe llevar PDF
+            if (!utsConPDF.includes(clave)) {
+                var iconoPDF = '';
+            } else {
+                // 2. Si está en la lista, definir cuál archivo le toca
+                const pdfUrl = utsPOConParticipacion.includes(clave)
+                    ? 'https://www.iecm.mx/www/taip/cg/acu/2026/IECM-ACU-CG-068-2026.pdf'
+                    : (['06-032', '06-039'].includes(clave)
+                        ? './IECM-ACU-CG-026-2026.pdf'
+                        : './IECM-ACU-CG-110-2025.pdf');
 
-                    <span style="font-size:12px; color:#b30000; font-weight:600;">
-                        Ver Acuerdo
-                    </span>
-                </a>
-            `;
+                var iconoPDF = `
+                    <a href="javascript:void(0)"
+                    onclick="window.open('${pdfUrl}', '_blank')"
+                    style="display:flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" stroke="#b30000" fill="none" stroke-width="2">
+                            <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2z"/>
+                            <path d="M14 2v6h6"/>
+                            <text x="7" y="17" font-size="7" fill="#b30000">PDF</text>
+                        </svg>
+                        <span style="font-size:12px; color:#b30000; font-weight:600;">
+                            Ver Acuerdo
+                        </span>
+                    </a>
+                `;
+            }
 
             const textoAhoraSEPI = 'de acuerdo con la información proporcionada por la SEPI';
 
@@ -1897,6 +1924,11 @@ function configurarEventosSimples() {
         "12-227", "12-228"
     ];
 
+    const utsPOConParticipacion = [
+        "03-109", "05-172", "05-174", "07-175",
+        "07-217", "07-219", "07-227", "10-203"
+    ];
+
     // Evento click para configurarEventosSimples - MEJORADO PARA MÓVILES
     mapaindex.data.addListener('click', function (event) {
         const props = event.feature;
@@ -1910,7 +1942,9 @@ function configurarEventosSimples() {
         const nombreUt = props.getProperty('nombre') || props.Eg?.nombre || 'UT Sin nombre';
         const latitud = props.getProperty('latitud') || props.Eg?.latitud;
         const longitud = props.getProperty('longitud') || props.Eg?.longitud;
-        const tipoUt = props.getProperty('tipo_ut') || props.Eg?.tipo_ut || 'UT';
+        const tipoUt = utsPOConParticipacion.includes(clave)
+                ? 'UT'
+                : (props.getProperty('tipo_ut') || props.Eg?.tipo_ut || 'UT');
         const seccionesCom = props.getProperty('secciones'); props.Eg?.secciones;
         const seccionesPar = props.getProperty('secciones1'); props.Eg?.secciones1;
         const listanom = props.getProperty('ln_30_abr'); props.Eg?.ln_30_abr;
@@ -1966,7 +2000,16 @@ function configurarEventosSimples() {
             "10-024": "AXOTLA",
             "10-200": "SANTA LUCIA",
             "12-020": "CHIMALCOYOC",
-            "14-044": "SAN SIMON TICUMAC"
+            "14-044": "SAN SIMON TICUMAC",
+
+            "03-109": "PUEBLO SANTA URSULA COAPA",
+            "05-172": "SANTIAGO ATEPETLAC",
+            "05-174": "SANTIAGO ATZACOALCO (PBLO)",
+            "07-175": "SAN ANDRES TETEPILCO (PBLO)",
+            "07-217": "SANTA MARTHA ACATITLA_(PBLO)",
+            "07-219": "SANTIAGO ACAHUALTEPEC (PBLO)",
+            "07-227": "STA MA AZTAHUACAN (PBLO)",
+            "10-203": "SANTA MARIA NONOALCO"
         };
 
         
@@ -1976,28 +2019,38 @@ function configurarEventosSimples() {
             "05-164", "05-033", "05-034", "06-032", "06-016", "06-018",
             "06-029", "06-030", "06-033", "06-034", "06-039", "06-035",
             "07-087", "07-177", "07-190", "07-191", "09-012", "10-024",
-            "10-200", "12-020", "14-044"
+            "10-200", "12-020", "14-044",
+            "03-109", "05-172", "05-174", "07-175",
+            "07-217", "07-219", "07-227", "10-203"
         ];
 
         
-        const iconoPDF = `
-            <a href="javascript:void(0)"
-            onclick="window.open('./IECM-ACU-CG-110-2025.pdf', '_blank')"
-            style="display:flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer;">
-                
-                <svg width="18" height="18" viewBox="0 0 24 24" stroke="#b30000" fill="none" stroke-width="2">
-                    <path d="M6 2h9l5 5v13a2 2 0 
-                            0 1-2 2H6a2 2 0 0 1-2-2V4c0-1.1.9-2 
-                            2-2z"/>
-                    <path d="M14 2v6h6"/>
-                    <text x="7" y="17" font-size="7" fill="#b30000">PDF</text>
-                </svg>
+        // 1. Verificar si la clave debe llevar PDF
+        if (!utsConPDF.includes(clave)) {
+            var iconoPDF = '';
+        } else {
+            // 2. Si está en la lista, definir cuál archivo le toca
+            const pdfUrl = utsPOConParticipacion.includes(clave)
+                ? 'https://www.iecm.mx/www/taip/cg/acu/2026/IECM-ACU-CG-068-2026.pdf'
+                : (['06-032', '06-039'].includes(clave)
+                    ? './IECM-ACU-CG-026-2026.pdf'
+                    : './IECM-ACU-CG-110-2025.pdf');
 
-                <span style="font-size:12px; color:#b30000; font-weight:600;">
-                    Ver Acuerdo
-                </span>
-            </a>
-        `;
+            var iconoPDF = `
+                <a href="javascript:void(0)"
+                onclick="window.open('${pdfUrl}', '_blank')"
+                style="display:flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" stroke="#b30000" fill="none" stroke-width="2">
+                        <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2z"/>
+                        <path d="M14 2v6h6"/>
+                        <text x="7" y="17" font-size="7" fill="#b30000">PDF</text>
+                    </svg>
+                    <span style="font-size:12px; color:#b30000; font-weight:600;">
+                        Ver Acuerdo
+                    </span>
+                </a>
+            `;
+        }
 
         const textoAhoraSEPI = 'de acuerdo con la información proporcionada por la SEPI';
 

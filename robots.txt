@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /controlador/
+Disallow: /modelo/
+
+Sitemap: https://geoutcdmx.iecm.mx/sitemap.xml

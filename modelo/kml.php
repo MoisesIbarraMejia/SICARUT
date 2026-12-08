@@ -1,192 +1,143 @@
 <?php
 
-/** Conexion a la BD**/
+// Evitar que notices/warnings contaminen la salida del KML
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+ob_start();
+
+/** Conexion a la BD **/
 require_once "conexion.php";
 $objetoConexion = new Conexion();
 $conexion = $objetoConexion->conectar();
 
-
+$conexion->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $conexion->exec("SET NAMES 'utf8mb4'");
 $conexion->exec("SET CHARACTER SET utf8mb4");
 
 header('Content-Type: application/json; charset=utf-8');
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+/** Respuesta de error JSON limpia **/
+function responderError($mensaje, $codigo = 400) {
+    ob_clean();
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(["error" => $mensaje], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
-    // Datos json
-    $json_data = file_get_contents('php://input');
-    $data = json_decode($json_data, true);
+/** Escapa caracteres especiales para XML/KML **/
+function xmlEscape($string) {
+    if ($string === null || $string === '') {
+        return '';
+    }
+    $string = (string)$string;
 
-    // Validamos los datos
-    $clave = $data['clave'] ?? null;
-    $claveDem = $data['claveDem'] ?? null;
-    $nombreDem = $data['nombreDem'] ?? null;
-
-    if (!$clave || !$claveDem) {
-        echo json_encode(["error" => "Faltan parámetros."], JSON_UNESCAPED_UNICODE);
-        exit;
+    if (!mb_check_encoding($string, 'UTF-8')) {
+        $string = mb_convert_encoding($string, 'UTF-8', 'auto');
     }
 
-    /** Consulta a la BD con ST_AsText (MySQL no tiene ST_AsKML nativo) **/
-    $sql = "SELECT 
-                entidad, 
-                cve_demarc, 
-                dem_territ, 
-                dtto_loc, 
-                cve_ut, 
-                nombre, 
-                secciones, 
-                secciones1,
-                ST_AsText(SHAPE) AS wkt_geom,
-                ST_GeometryType(SHAPE) AS geom_type
-            FROM participacion_uts 
-            WHERE cve_ut = :clave 
-              AND cve_demarc = :claveDem";
+    return htmlspecialchars($string, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+}
 
-    $stmt = $conexion->prepare($sql);
-    $stmt->bindParam(':clave', $clave, PDO::PARAM_STR);
-    $stmt->bindParam(':claveDem', $claveDem, PDO::PARAM_STR);
-    $stmt->execute();
+/** Anillo GeoJSON [[lon,lat],...] a coordenadas KML "lon,lat,0 ..." **/
+function ringToKml(array $ring): string {
+    return implode(' ', array_map(function ($p) {
+        return $p[0] . ',' . $p[1] . ',0';
+    }, $ring));
+}
 
-    $resultados = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    if (!$resultados || count($resultados) === 0) {
-        error_log("No se encontraron registros para cve_ut=$clave y cve_demarc=$claveDem");
-        echo json_encode(["error" => "No se encontraron registros."], JSON_UNESCAPED_UNICODE);
-        exit;
+/** Polígono GeoJSON (anillo exterior + huecos) a KML **/
+function polygonToKml(array $rings): string {
+    $kml = "<Polygon>\n";
+    foreach ($rings as $i => $ring) {
+        $tag = ($i === 0) ? 'outerBoundaryIs' : 'innerBoundaryIs';
+        $kml .= "  <$tag>\n";
+        $kml .= "    <LinearRing>\n";
+        $kml .= "      <coordinates>" . ringToKml($ring) . "</coordinates>\n";
+        $kml .= "    </LinearRing>\n";
+        $kml .= "  </$tag>\n";
     }
+    return $kml . "</Polygon>\n";
+}
 
-    error_log("===== REGISTROS ENCONTRADOS: " . count($resultados) . " =====");
-    foreach ($resultados as $row) {
-        error_log("Tipo geometría: " . $row['geom_type']);
-        error_log("Nombre: " . $row['nombre']);
-    }
-
-    /**
-     * Función para escapar caracteres especiales en XML/KML
-     */
-    function xmlEscape($string) {
-        if ($string === null || $string === '') {
-            return '';
-        }
-        
-        // Asegurar que sea UTF-8
-        if (!mb_check_encoding($string, 'UTF-8')) {
-            $string = mb_convert_encoding($string, 'UTF-8', 'auto');
-        }
-        
-        // Escapar caracteres XML especiales
-        $string = htmlspecialchars($string, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-        
-        return $string;
-    }
-
-    /**
-     * Convierte WKT a KML optimizado para MySQL
-     */
-    function wktToKml($wkt) {
-        $wkt = trim($wkt);
-        
-        // MULTIPOLYGON
-        if (stripos($wkt, 'MULTIPOLYGON') === 0) {
-            $wkt = preg_replace('/^MULTIPOLYGON\s*\(\s*/i', '', $wkt);
-            $wkt = preg_replace('/\s*\)$/', '', $wkt);
-            
-            preg_match_all('/\(\(([^)]+(?:\)[^)]+)*)\)\)/', $wkt, $matches);
-            
-            if (empty($matches[1])) {
-                error_log("ERROR: No se pudieron extraer polígonos del MULTIPOLYGON");
-                return '';
-            }
-            
-            $kml = "<MultiGeometry>\n";
-            
-            foreach ($matches[1] as $polygonContent) {
-                $kml .= processPolygon($polygonContent);
-            }
-            
-            $kml .= "</MultiGeometry>\n";
-            
-            return $kml;
-        }
-        
-        // POLYGON simple
-        if (stripos($wkt, 'POLYGON') === 0) {
-            $wkt = preg_replace('/^POLYGON\s*\(\s*\(/i', '', $wkt);
-            $wkt = preg_replace('/\)\s*\)$/', '', $wkt);
-            
-            return processPolygon($wkt);
-        }
-        
-        error_log("ERROR: Tipo de geometría no soportado: " . substr($wkt, 0, 20));
+/** Geometría GeoJSON (Polygon / MultiPolygon) a KML **/
+function geojsonToKml(?string $json): string {
+    $g = $json ? json_decode($json, true) : null;
+    if (!$g || empty($g['coordinates']) || empty($g['type'])) {
         return '';
     }
 
-    /**
-     * Procesa un polígono individual (puede tener huecos)
-     */
-    function processPolygon($polygonContent) {
-        $rings = preg_split('/\),\s*\(/', $polygonContent);
-        
-        $kml = "<Polygon>\n";
-        
-        // Primer anillo = exterior
-        if (isset($rings[0])) {
-            $kml .= "  <outerBoundaryIs>\n";
-            $kml .= "    <LinearRing>\n";
-            $kml .= "      <coordinates>\n        ";
-            $kml .= processCoordinates($rings[0]);
-            $kml .= "\n      </coordinates>\n";
-            $kml .= "    </LinearRing>\n";
-            $kml .= "  </outerBoundaryIs>\n";
-        }
-        
-        // Anillos adicionales = huecos
-        for ($i = 1; $i < count($rings); $i++) {
-            $kml .= "  <innerBoundaryIs>\n";
-            $kml .= "    <LinearRing>\n";
-            $kml .= "      <coordinates>\n        ";
-            $kml .= processCoordinates($rings[$i]);
-            $kml .= "\n      </coordinates>\n";
-            $kml .= "    </LinearRing>\n";
-            $kml .= "  </innerBoundaryIs>\n";
-        }
-        
-        $kml .= "</Polygon>\n";
-        
-        return $kml;
+    if ($g['type'] === 'Polygon') {
+        return polygonToKml($g['coordinates']);
     }
 
-    /**
-     * Convierte coordenadas WKT a formato KML
-     */
-    function processCoordinates($coordString) {
-        $coordString = trim($coordString);
-        $pairs = preg_split('/\s*,\s*/', $coordString);
-        
-        $kmlCoords = [];
-        
-        foreach ($pairs as $pair) {
-            $parts = preg_split('/\s+/', trim($pair));
-            
-            if (count($parts) >= 2) {
-                $x = trim($parts[0]);
-                $y = trim($parts[1]);
-                $kmlCoords[] = "$x,$y,0";
-            }
+    if ($g['type'] === 'MultiPolygon') {
+        $kml = "<MultiGeometry>\n";
+        foreach ($g['coordinates'] as $poly) {
+            $kml .= polygonToKml($poly);
         }
-        
-        return implode(' ', $kmlCoords);
+        return $kml . "</MultiGeometry>\n";
     }
 
-    /** Generamos el contenido DEL KML **/
-    $kml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    $kml .= '<kml xmlns="http://www.opengis.net/kml/2.2">' . "\n";
-    $kml .= '<Document>' . "\n";
-    $kml .= '  <name>' . xmlEscape($clave) . '</name>' . "\n";
+    error_log("Tipo de geometría no soportado: " . $g['type']);
+    return '';
+}
 
-    /** Estilos de color **/
-    $kml .= '
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    responderError("Método no permitido.", 405);
+}
+
+// Datos JSON
+$json_data = file_get_contents('php://input');
+$data = json_decode($json_data, true);
+
+$clave    = $data['clave'] ?? null;
+$claveDem = $data['claveDem'] ?? null;
+$nombreDem = $data['nombreDem'] ?? null;
+
+if (!$clave || !$claveDem) {
+    responderError("Faltan parámetros.");
+}
+
+/** Consulta a la BD **/
+$sql = "SELECT
+            entidad,
+            cve_demarc,
+            dem_terr,
+            dtto_loc,
+            cve_ut,
+            nombre,
+            secciones,
+            secciones1,
+            ST_AsGeoJSON(SHAPE) AS geojson
+        FROM participacion_uts
+        WHERE cve_ut = :clave
+          AND cve_demarc = :claveDem";
+
+try {
+    $stmt = $conexion->prepare($sql);
+    $stmt->bindValue(':clave', $clave, PDO::PARAM_STR);
+    $stmt->bindValue(':claveDem', (int)$claveDem, PDO::PARAM_INT);
+    $stmt->execute();
+    $resultados = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    error_log("Error SQL KML: " . $e->getMessage());
+    responderError("Error en la consulta.", 500);
+}
+
+if (!$resultados || count($resultados) === 0) {
+    error_log("No se encontraron registros para cve_ut=$clave y cve_demarc=$claveDem");
+    responderError("No se encontraron registros.", 404);
+}
+
+/** Generamos el contenido del KML **/
+$kml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+$kml .= '<kml xmlns="http://www.opengis.net/kml/2.2">' . "\n";
+$kml .= '<Document>' . "\n";
+$kml .= '  <name>' . xmlEscape($clave) . '</name>' . "\n";
+
+/** Estilos de color **/
+$kml .= '
     <Style id="customStyle">
         <LineStyle>
             <color>ffff00aa</color>
@@ -198,62 +149,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <outline>1</outline>
         </PolyStyle>
     </Style>
-    ';
+';
 
-    /** Creamos los Placemarks **/
-    foreach ($resultados as $row) {
+/** Placemarks **/
+$placemarks = 0;
+foreach ($resultados as $row) {
 
-        // Convertir geometría WKT a KML
-        $geom = wktToKml($row['wkt_geom']);
-        
-        if (empty($geom)) {
-            error_log("ERROR: No se pudo convertir geometría para " . $row['cve_ut']);
-            continue;
-        }
+    $geom = geojsonToKml($row['geojson'] ?? null);
 
-        $kml .= "  <Placemark>\n";
-        $kml .= "    <name>" . xmlEscape($row['nombre']) . "</name>\n";
-        $kml .= "    <styleUrl>#customStyle</styleUrl>\n";
-        
-        $kml .= "    <ExtendedData>\n";
-        $kml .= "      <Data name=\"Clave Unidad Territorial\">\n";
-        $kml .= "        <value>" . xmlEscape($row['cve_ut']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Demarcación\">\n";
-        $kml .= "        <value>" . xmlEscape($row['dem_territ']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Clave Demarcación\">\n";
-        $kml .= "        <value>" . xmlEscape($row['cve_demarc']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Secciones Completas\">\n";
-        $kml .= "        <value>" . xmlEscape($row['secciones']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Secciones Parciales\">\n";
-        $kml .= "        <value>" . xmlEscape($row['secciones1']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Nombre\">\n";
-        $kml .= "        <value>" . xmlEscape($row['nombre']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Entidad\">\n";
-        $kml .= "        <value>" . xmlEscape($row['entidad']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "      <Data name=\"Distrito Local\">\n";
-        $kml .= "        <value>" . xmlEscape($row['dtto_loc']) . "</value>\n";
-        $kml .= "      </Data>\n";
-        $kml .= "    </ExtendedData>\n";
-        
-        $kml .= $geom;
-        $kml .= "  </Placemark>\n";
+    if (empty($geom)) {
+        error_log("ERROR: No se pudo convertir geometría para " . ($row['cve_ut'] ?? ''));
+        continue;
     }
 
-    $kml .= '</Document>' . "\n";
-    $kml .= '</kml>';
+    $kml .= "  <Placemark>\n";
+    $kml .= "    <name>" . xmlEscape($row['nombre'] ?? '') . "</name>\n";
+    $kml .= "    <styleUrl>#customStyle</styleUrl>\n";
 
-    /** Cabeceras para descargar el archivo **/
-    header('Content-Type: application/vnd.google-earth.kml+xml; charset=utf-8');
-    header('Content-Disposition: attachment; filename="territorio_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $clave) . '.kml"');
-    
-    echo $kml;
-    exit;
+    $kml .= "    <ExtendedData>\n";
+    $kml .= "      <Data name=\"Clave Unidad Territorial\">\n";
+    $kml .= "        <value>" . xmlEscape($row['cve_ut'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Demarcación\">\n";
+    $kml .= "        <value>" . xmlEscape($row['dem_terr'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Clave Demarcación\">\n";
+    $kml .= "        <value>" . xmlEscape($row['cve_demarc'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Secciones Completas\">\n";
+    $kml .= "        <value>" . xmlEscape($row['secciones'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Secciones Parciales\">\n";
+    $kml .= "        <value>" . xmlEscape($row['secciones1'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Nombre\">\n";
+    $kml .= "        <value>" . xmlEscape($row['nombre'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Entidad\">\n";
+    $kml .= "        <value>" . xmlEscape($row['entidad'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "      <Data name=\"Distrito Local\">\n";
+    $kml .= "        <value>" . xmlEscape($row['dtto_loc'] ?? '') . "</value>\n";
+    $kml .= "      </Data>\n";
+    $kml .= "    </ExtendedData>\n";
+
+    $kml .= $geom;
+    $kml .= "  </Placemark>\n";
+    $placemarks++;
 }
-?>
+
+$kml .= '</Document>' . "\n";
+$kml .= '</kml>';
+
+if ($placemarks === 0) {
+    responderError("No se pudo generar la geometría.", 500);
+}
+
+/** Limpiar cualquier salida previa y enviar el archivo **/
+ob_clean();
+header('Content-Type: application/vnd.google-earth.kml+xml; charset=utf-8');
+header('Content-Disposition: attachment; filename="territorio_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $clave) . '.kml"');
+
+echo $kml;
+exit;
